@@ -1,0 +1,102 @@
+{
+  "title": "Before vs after \u00b7 synthetic demo",
+  "practical_pct": 3,
+  "log_margin": 0.0295588022415444,
+  "method": "Paired median log-ratio, exact binomial order-statistic interval (at least nominal 95% per case)",
+  "cases": [
+    {
+      "name": "Parser warm path",
+      "unit": "ms",
+      "direction": "lower",
+      "pairs": 16,
+      "baseline_median": 91.60499999999999,
+      "candidate_median": 77.696269,
+      "factor": 1.174989360481624,
+      "interval": [
+        1.1599999979552265,
+        1.2099999993209418
+      ],
+      "status": "Improvement",
+      "log_factor": 0.16125909264587013,
+      "log_interval": [
+        0.14842000335553746,
+        0.19062035904744462
+      ],
+      "interval_rank": 4
+    },
+    {
+      "name": "Cold cache startup",
+      "unit": "ms",
+      "direction": "lower",
+      "pairs": 16,
+      "baseline_median": 204.88,
+      "candidate_median": 228.94545449999998,
+      "factor": 0.9099999991354675,
+      "interval": [
+        0.8900000004569643,
+        0.920000001477437
+      ],
+      "status": "Regression",
+      "log_factor": -0.09431068042127708,
+      "log_interval": [
+        -0.11653381574250854,
+        -0.08338160733314129
+      ],
+      "interval_rank": 4
+    },
+    {
+      "name": "Index lookup",
+      "unit": "ms",
+      "direction": "lower",
+      "pairs": 16,
+      "baseline_median": 8.372499999999999,
+      "candidate_median": 8.393315999999999,
+      "factor": 0.9999955048424989,
+      "interval": [
+        0.9920000428814952,
+        1.0059999794168801
+      ],
+      "status": "Within band",
+      "log_factor": -4.495167604404941e-06,
+      "log_interval": [
+        -0.008032128469951447,
+        0.005982051217189531
+      ],
+      "interval_rank": 4
+    },
+    {
+      "name": "Background flush",
+      "unit": "ms",
+      "direction": "lower",
+      "pairs": 16,
+      "baseline_median": 315.2,
+      "candidate_median": 320.9896905,
+      "factor": 0.9995498993924985,
+      "interval": [
+        0.9200000003291985,
+        1.1099999982900528
+      ],
+      "status": "Inconclusive",
+      "log_factor": -0.00045020193318554,
+      "log_interval": [
+        -0.08338160858122662,
+        0.1043600137837498
+      ],
+      "interval_rank": 4
+    },
+    {
+      "name": "Experimental cache",
+      "unit": "ms",
+      "direction": "lower",
+      "pairs": 5,
+      "baseline_median": 41.748,
+      "candidate_median": 35.752066,
+      "factor": 1.1500000126244145,
+      "interval": null,
+      "status": "Insufficient pairs",
+      "log_factor": 0.13976195335291042,
+      "log_interval": null,
+      "interval_rank": null
+    }
+  ]
+}

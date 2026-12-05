@@ -1,0 +1,4 @@
+interface:
+  display_name: "BenchDelta"
+  short_description: "Compare benchmarks without calling noise a win"
+  default_prompt: "Use $benchdelta to compare these matched benchmark runs and show what moved."
