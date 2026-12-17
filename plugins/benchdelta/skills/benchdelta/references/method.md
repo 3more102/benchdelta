@@ -27,7 +27,9 @@ assumption, cross-case correction, or treatment of dependence is included.
 - Entire interval beyond the upper/lower threshold: improvement/regression.
 - Entire interval inside the band: within practical band.
 - Otherwise: inconclusive. Fewer than 12 pairs: insufficient pairs.
-- Decisions use unrounded numbers; display uses compact rounded factors.
+- Decisions compare exact ratios of the parsed numbers' decimal representations
+  against the reciprocal boundaries. The boundaries themselves are within the
+  band; the log plot and compact display are approximate.
 
 Outputs: `report.html` and `summary.json`. The plot uses a logarithmic
 scale; the shaded band shows the practical threshold. Numbers in the demo
