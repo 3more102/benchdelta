@@ -55,9 +55,36 @@ class BenchTests(unittest.TestCase):
         self.assertIn("&lt;script&gt;",report)
         self.assertIn("Shared log scale",report)
 
+    def test_exact_practical_band_edges(self):
+        for direction, baseline, candidate, expectation in (
+            ("lower", 105, 100, "Within band"),
+            ("higher", 105, 100, "Within band"),
+            ("lower", 1.05, 1.0, "Within band"),
+            ("higher", 100, 105, "Within band"),
+            ("lower", 105.00000000000001, 100, "Improvement"),
+            ("higher", 105.00000000000001, 100, "Regression"),
+            ("lower", 104.99999999999999, 100, "Within band"),
+            ("higher", 104.99999999999999, 100, "Within band"),
+        ):
+            with self.subTest(direction=direction, baseline=baseline, candidate=candidate):
+                case = {"name": "test", "unit": "ms", "direction": direction,
+                        "pairs": [[str(i), baseline, candidate] for i in range(12)]}
+                result = bench.analyze({"title": "test", "practical_pct": 5,
+                                        "cases": [case]})
+                self.assertEqual(result["cases"][0]["status"], expectation)
+
+    def test_interval_touching_one_edge_is_inconclusive(self):
+        for direction in ("lower", "higher"):
+            with self.subTest(direction=direction):
+                pairs = [[str(i), 105 if i < 6 else 106, 100] for i in range(12)]
+                case = {"name": "test", "unit": "ms", "direction": direction, "pairs": pairs}
+                result = bench.analyze({"title": "test", "practical_pct": 5,
+                                        "cases": [case]})
+                self.assertEqual(result["cases"][0]["status"], "Inconclusive")
+
     def test_uncertainty_not_equivalence(self):
-        self.assertEqual(bench.decision((-.04,.04),.03),"Inconclusive")
-        self.assertEqual(bench.decision((-.01,.01),.03),"Within band")
+        self.assertEqual(bench.decision((.90,1.10),.95,1.05),"Inconclusive")
+        self.assertEqual(bench.decision((.98,1.02),.95,1.05),"Within band")
 
 
 if __name__=="__main__":

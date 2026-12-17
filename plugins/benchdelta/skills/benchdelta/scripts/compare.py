@@ -1,6 +1,7 @@
 """Analyze paired benchmark measurements without running benchmark commands."""
 import argparse
 from collections import Counter
+from fractions import Fraction
 from html import escape
 import json
 import math
@@ -45,17 +46,24 @@ def rank(n):
     return accepted
 
 
-def decision(bounds, margin):
+def decision(bounds, lower, upper):
     if bounds is None:
         return "Insufficient pairs"
     lo, hi = bounds
-    if lo > margin:
+    if lo > upper:
         return "Improvement"
-    if hi < -margin:
+    if hi < lower:
         return "Regression"
-    if lo >= -margin and hi <= margin:
+    if lo >= lower and hi <= upper:
         return "Within band"
     return "Inconclusive"
+
+
+def log_factor(factor):
+    # log1p retains small differences that round to 1 when converted directly.
+    if Fraction(1, 2) <= factor <= 2:
+        return math.log1p(float(factor - 1))
+    return math.log(float(factor))
 
 
 def analyze(data):
@@ -66,6 +74,8 @@ def analyze(data):
     if not isinstance(cases, list) or not 1 <= len(cases) <= 12:
         raise ValueError("Use between one and twelve cases")
     margin = math.log1p(data["practical_pct"]/100)
+    upper = 1 + Fraction(str(data["practical_pct"])) / 100
+    lower = 1 / upper
     result = []
     names = set()
     for case in cases:
@@ -86,17 +96,18 @@ def analyze(data):
             ids.add(key)
             baseline.append(start)
             candidate.append(end)
-            ratio = math.log(start/end)
-            values.append(ratio if direction=="lower" else -ratio)
+            start_exact, end_exact = Fraction(str(start)), Fraction(str(end))
+            values.append(start_exact / end_exact if direction=="lower" else end_exact / start_exact)
         n=len(values)
         values.sort()
         k=rank(n) if n>=12 else 0
         bounds=(values[k-1],values[-k]) if k else None
-        value=median(values)
+        value=median(map(log_factor, values))
+        log_bounds=None if bounds is None else tuple(map(log_factor, bounds))
         result.append(dict(name=name,unit=unit,direction=direction,pairs=n,baseline_median=median(baseline),
                            candidate_median=median(candidate),factor=math.exp(value),
-                           interval=None if bounds is None else [math.exp(v) for v in bounds],
-                           status=decision(bounds, margin), log_factor=value, log_interval=bounds,
+                           interval=None if bounds is None else [float(v) for v in bounds],
+                           status=decision(bounds, lower, upper), log_factor=value, log_interval=log_bounds,
                            interval_rank=k or None))
     return {"title":data["title"],"practical_pct":data["practical_pct"],"log_margin":margin,
             "method":"Paired median log-ratio, exact binomial order-statistic interval (at least nominal 95% per case)",
