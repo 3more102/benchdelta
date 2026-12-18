@@ -1,9 +1,14 @@
+import contextlib
 import copy
+import io
 import importlib.util
 import json
 import math
+import sys
+import tempfile
 from pathlib import Path
 import unittest
+from unittest.mock import patch
 
 ROOT=Path(__file__).resolve().parents[1]
 spec=importlib.util.spec_from_file_location("benchdelta",ROOT/"plugins/benchdelta/skills/benchdelta/scripts/compare.py")
@@ -54,6 +59,42 @@ class BenchTests(unittest.TestCase):
         self.assertNotIn("<script>",report)
         self.assertIn("&lt;script&gt;",report)
         self.assertIn("Shared log scale",report)
+
+    def test_write_failure_does_not_leave_partial_report(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            dest = Path(tmp) / "report"
+            argv = ["compare.py", str(ROOT / "demo" / "paired-runs.json"), str(dest)]
+            actual_write = Path.open
+
+            def write_with_failure(path, *args, **kwargs):
+                if path == dest / "report.html":
+                    raise OSError("simulated device write failure")
+                return actual_write(path, *args, **kwargs)
+
+            with (patch.object(sys, "argv", argv),
+                  patch.object(Path, "open", write_with_failure),
+                  contextlib.redirect_stderr(io.StringIO())):
+                with self.assertRaises(SystemExit) as status:
+                    bench.main()
+            self.assertEqual(status.exception.code, 2)
+            self.assertFalse(dest.exists())
+            # The exact same command can be retried, and produces both files.
+            with patch.object(sys, "argv", argv), contextlib.redirect_stdout(io.StringIO()):
+                bench.main()
+            self.assertEqual({p.name for p in dest.iterdir()}, {"summary.json", "report.html"})
+
+    def test_existing_report_is_never_changed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            dest = Path(tmp)
+            sentinel = dest / "summary.json"
+            sentinel.write_text("previous run", encoding="utf-8")
+            argv = ["compare.py", str(ROOT / "demo" / "paired-runs.json"), str(dest)]
+            with patch.object(sys, "argv", argv), contextlib.redirect_stderr(io.StringIO()):
+                with self.assertRaises(SystemExit) as status:
+                    bench.main()
+            self.assertEqual(status.exception.code, 2)
+            self.assertEqual(sentinel.read_text(encoding="utf-8"), "previous run")
+            self.assertFalse((dest / "report.html").exists())
 
     def test_uncertainty_not_equivalence(self):
         self.assertEqual(bench.decision((-.04,.04),.03),"Inconclusive")
