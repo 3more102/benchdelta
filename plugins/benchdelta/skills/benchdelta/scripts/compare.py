@@ -1,6 +1,7 @@
 """Analyze paired benchmark measurements without running benchmark commands."""
 import argparse
 from collections import Counter
+from contextlib import suppress
 from html import escape
 import json
 import math
@@ -155,6 +156,30 @@ thead{{background:#eceafa}}.plot{{min-width:240px;width:33%}}.plot svg{{display:
 </section></main></body></html>"""
 
 
+def write_reports(result, destination):
+    # Render both before creating an output directory, then remove only the
+    # files this call created if an I/O failure leaves the report incomplete.
+    contents = {
+        "summary.json": json.dumps(result, indent=2, allow_nan=False) + "\n",
+        "report.html": html(result),
+    }
+    destination.mkdir()
+    created = []
+    try:
+        for name, text in contents.items():
+            path = destination / name
+            with path.open("x", encoding="utf-8") as stream:
+                created.append(path)
+                stream.write(text)
+    except BaseException:
+        for path in reversed(created):
+            with suppress(OSError):
+                path.unlink()
+        with suppress(OSError):
+            destination.rmdir()
+        raise
+
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("input",type=Path)
@@ -166,9 +191,7 @@ def main():
         if len(raw)>262144:
             raise ValueError("Input exceeds 256 KiB")
         result=analyze(json.loads(raw,object_pairs_hook=unique))
-        args.out.mkdir()
-        (args.out/"summary.json").write_text(json.dumps(result,indent=2,allow_nan=False)+"\n",encoding="utf-8")
-        (args.out/"report.html").write_text(html(result),encoding="utf-8")
+        write_reports(result, args.out)
     except (OSError,ValueError,RecursionError) as e:
         p.exit(2,f"BenchDelta: {e}\n")
     for row in result["cases"]:
