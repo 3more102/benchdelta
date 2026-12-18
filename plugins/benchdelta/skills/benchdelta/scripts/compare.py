@@ -107,6 +107,11 @@ def fmt(x):
     return f"{x:.4g}"
 
 
+def fmt_factor(x):
+    # Four significant digits round a supported 0.01% practical effect to 1×.
+    return f"{x:.8g}"
+
+
 def chart(row, scale, margin):
     xx=lambda v: 205 + 189*v/scale
     l,r=xx(-margin),xx(margin)
@@ -128,10 +133,10 @@ def html(result):
     rows=[]
     for row in cases:
         unit=escape(row["unit"])
-        interval="Not estimated" if row["interval"] is None else "–".join(fmt(x)+"×" for x in row["interval"])
+        interval="Not estimated" if row["interval"] is None else "–".join(fmt_factor(x)+"×" for x in row["interval"])
         rows.append(f'<tr><th scope="row">{escape(row["name"])}<small>{row["pairs"]} matched pairs · {row["direction"]} is better</small></th>'
           f'<td>{fmt(row["baseline_median"])} {unit} → {fmt(row["candidate_median"])} {unit}</td>'
-          f'<td><strong>{fmt(row["factor"])}×</strong><small>{interval}</small></td>'
+          f'<td><strong>{fmt_factor(row["factor"])}×</strong><small>{interval}</small></td>'
           f'<td><span class="status" style="color:{COLORS[row["status"]]}">{row["status"]}</span></td>'
           f'<td class="plot">{chart(row,scale,margin)}</td></tr>')
     title=escape(result["title"])
@@ -172,7 +177,7 @@ def main():
     except (OSError,ValueError,RecursionError) as e:
         p.exit(2,f"BenchDelta: {e}\n")
     for row in result["cases"]:
-        print(f'{row["name"]}: {row["status"]} ({fmt(row["factor"])}×, {row["pairs"]} pairs)')
+        print(f'{row["name"]}: {row["status"]} ({fmt_factor(row["factor"])}×, {row["pairs"]} pairs)')
 
 
 if __name__=="__main__":

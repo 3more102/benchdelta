@@ -55,6 +55,24 @@ class BenchTests(unittest.TestCase):
         self.assertIn("&lt;script&gt;",report)
         self.assertIn("Shared log scale",report)
 
+    def test_report_retains_factors_near_minimum_practical_threshold(self):
+        data = {
+            "title": "Small measured effects",
+            "practical_pct": 0.01,
+            "cases": [
+                {"name": name, "unit": "ms", "direction": "lower",
+                 "pairs": [[str(i), ratio, 1] for i in range(12)]}
+                for name, ratio in (("gain", 1.0002), ("loss", 0.9998))
+            ],
+        }
+        result = bench.analyze(data)
+        self.assertEqual([row["status"] for row in result["cases"]],
+                         ["Improvement", "Regression"])
+        report = bench.html(result)
+        for factor in ("1.0002", "0.9998"):
+            self.assertIn(f"<strong>{factor}×</strong>", report)
+            self.assertIn(f"{factor}×–{factor}×", report)
+
     def test_uncertainty_not_equivalence(self):
         self.assertEqual(bench.decision((-.04,.04),.03),"Inconclusive")
         self.assertEqual(bench.decision((-.01,.01),.03),"Within band")
